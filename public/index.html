@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#132720">
+    <title>Служба доставки</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/browser.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="shell topbar-inner">
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Служба доставки</a>
+        <div class="account cluster" id="account" hidden>
+          <div class="account-identity"><strong id="account-name"></strong><span id="account-role"></span></div>
+          <button class="button topbar-button" type="button" id="logout">Выйти</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section class="auth-layout" id="auth-view" aria-labelledby="auth-title">
+        <div class="auth-content">
+          <h1 id="auth-title">Вход в систему</h1>
+          <div class="auth-modes cluster" aria-label="Доступ к аккаунту">
+            <button class="mode-button" id="show-login" type="button" aria-pressed="true">Войти</button>
+            <button class="mode-button" id="show-register" type="button" aria-pressed="false">Регистрация</button>
+          </div>
+          <p class="notice" id="auth-message" role="status" hidden></p>
+          <form id="login-form" class="form-stack">
+            <label>Электронная почта<input name="email" type="email" maxlength="254" required autocomplete="username"></label>
+            <label>Пароль<input name="password" type="password" maxlength="128" required autocomplete="current-password"></label>
+            <button class="button primary" type="submit">Войти</button>
+          </form>
+          <form id="register-form" class="form-stack" hidden>
+            <label>Имя<input name="name" maxlength="100" required autocomplete="name"></label>
+            <label>Электронная почта<input name="email" type="email" maxlength="254" required autocomplete="username"></label>
+            <label>Пароль<input name="password" type="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+            <button class="button primary" type="submit">Зарегистрироваться</button>
+          </form>
+        </div>
+        <aside class="auth-route" aria-labelledby="route-title">
+          <h2 id="route-title">От заявки<br> до вручения</h2>
+          <ol class="route-preview">
+            <li>Заказ создан</li>
+            <li>Курьер назначен</li>
+            <li>Посылка в пути</li>
+            <li>Доставлено</li>
+          </ol>
+        </aside>
+      </section>
+
+      <section class="workspace" id="workspace" hidden>
+        <nav class="workspace-nav cluster" id="workspace-nav" aria-label="Разделы">
+          <button class="nav-button" type="button" id="orders-nav" aria-pressed="true">Заказы</button>
+          <button class="nav-button" type="button" id="addresses-nav" aria-pressed="false">Адресная книга</button>
+        </nav>
+        <p class="notice" id="workspace-message" role="status" hidden></p>
+
+        <section id="orders-view" aria-labelledby="orders-title">
+          <div class="page-heading">
+            <h1 id="orders-title">Мои заказы</h1>
+            <div class="cluster"><time class="dispatch-refresh muted" id="dispatch-refresh" hidden></time><button class="button secondary" type="button" id="refresh-orders">Обновить</button>
+              <button class="button primary" type="button" id="new-order">Новый заказ</button></div>
+          </div>
+          <div class="dispatch-overview" id="dispatch-overview" role="group" aria-label="Статус заказов" hidden></div>
+          <div class="orders-layout">
+            <section class="panel" aria-labelledby="list-title">
+              <div class="panel-heading"><h2 id="list-title">Список заказов</h2><span class="count" id="order-count" hidden></span></div>
+              <div class="dispatch-filters" id="dispatch-filters" hidden>
+                <label class="dispatch-search">Поиск<input id="dispatch-search" type="search" placeholder="Номер, описание или курьер"></label>
+                <label>Курьер<select id="dispatch-courier"></select></label>
+                <label>Сортировка<select id="dispatch-sort">
+                  <option value="newest">Сначала новые</option>
+                  <option value="oldest">Сначала старые</option>
+                </select></label>
+                <button class="button secondary dispatch-reset" id="dispatch-reset" type="button" hidden>Сбросить фильтры</button>
+              </div>
+              <p class="empty" id="list-state" role="status"></p>
+              <ul class="orders-list" id="orders-list"></ul>
+              <button class="button secondary dispatch-more" id="dispatch-more" type="button" hidden>Показать ещё</button>
+            </section>
+
+            <section class="panel detail-panel" aria-labelledby="detail-title">
+              <div class="panel-heading"><h2 id="detail-title">Карточка заказа</h2><button class="button secondary" id="copy-order-id" type="button" hidden>Скопировать ID</button></div>
+              <p class="empty" id="detail-state" role="status">Выберите заказ из списка.</p>
+              <div id="order-detail" hidden>
+                <div class="order-heading">
+                  <div><p class="order-reference" id="detail-reference"></p><h3 id="detail-description"></h3></div>
+                  <span class="status" id="detail-status"></span>
+                </div>
+                <ol class="stepper" id="order-steps" aria-label="Этапы доставки"></ol>
+                <dl class="address-route">
+                  <div><dt>Забрать</dt><dd id="detail-pickup"></dd></div>
+                  <div><dt>Доставить</dt><dd id="detail-delivery"></dd></div>
+                </dl>
+                <div class="detail-courier"><h3>Курьер</h3><p id="detail-courier"></p></div>
+                <div class="order-actions cluster" id="client-actions" hidden>
+                  <button class="button secondary" type="button" id="edit-order">Изменить</button>
+                  <button class="button text-danger" type="button" id="request-delete">Удалить</button>
+                </div>
+                <form class="assignment" id="assignment-form" hidden>
+                  <label>Курьер для заказа<select name="courierId" required></select></label>
+                  <button class="button primary" type="submit">Назначить курьера</button>
+                </form>
+                <button class="button primary next-status" type="button" id="next-status" hidden></button>
+                <p class="notice" id="detail-message" role="status" hidden></p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="addresses-view" aria-labelledby="addresses-title" hidden>
+          <div class="page-heading"><h1 id="addresses-title">Адресная книга</h1><button class="button primary" type="button" id="new-address">Добавить адрес</button></div>
+          <p class="empty address-empty" id="addresses-state" role="status"></p>
+          <ul class="address-cards" id="addresses-list"></ul>
+        </section>
+      </section>
+      <noscript>Для работы с заказами включите JavaScript в браузере.</noscript>
+    </main>
+
+    <dialog id="address-dialog" aria-labelledby="add-address-title">
+      <form class="dialog-body form-stack" id="address-form">
+        <h2 id="add-address-title">Добавить адрес</h2>
+        <label>Город<input name="city" maxlength="100" required autofocus></label>
+        <label>Улица<input name="street" maxlength="150" required></label>
+        <div class="field-grid">
+          <label>Дом<input name="building" maxlength="30" required></label>
+          <label><span>Квартира <span class="muted">(необязательно)</span></span><input name="apartment" maxlength="30"></label>
+        </div>
+        <p class="notice" id="address-message" role="status" hidden></p>
+        <div class="dialog-actions cluster"><button class="button secondary" type="button" data-close>Отмена</button><button class="button primary" type="submit">Сохранить адрес</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="order-dialog" aria-labelledby="order-form-title">
+      <form class="dialog-body form-stack" id="order-form">
+        <h2 id="order-form-title">Новый заказ</h2>
+        <label>Описание отправления<textarea name="description" rows="3" maxlength="1000" required autofocus></textarea></label>
+        <label>Адрес забора<select name="pickupAddressId" required></select></label>
+        <label>Адрес доставки<select name="deliveryAddressId" required></select></label>
+        <p class="notice" id="order-message" role="status" hidden></p>
+        <div class="dialog-actions cluster"><button class="button secondary" type="button" data-close>Отмена</button><button class="button primary" type="submit" id="order-submit">Создать заказ</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+      <form class="dialog-body form-stack" id="delete-form">
+        <h2 id="delete-title">Удалить заказ?</h2>
+        <p id="delete-description"></p>
+        <p class="notice" id="delete-message" role="status" hidden></p>
+        <div class="dialog-actions cluster"><button class="button secondary" type="button" data-close autofocus>Отмена</button><button class="button danger" type="submit">Удалить заказ</button></div>
+      </form>
+    </dialog>
+
+    <template id="order-row">
+      <li><button class="order-row" type="button">
+        <span class="row-top"><span class="order-reference"></span><span class="status"></span></span>
+        <strong></strong><span class="row-meta"><time></time><span class="row-courier" hidden></span></span>
+      </button></li>
+    </template>
+  </body>
+</html>

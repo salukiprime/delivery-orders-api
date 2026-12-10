@@ -1,0 +1,75 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum OrderStatus {
+  NEW
+  ASSIGNED
+  IN_TRANSIT
+  DELIVERED
+}
+
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(254)
+  passwordHash String
+  role         Role      @default(user)
+  addresses    Address[]
+  orders       Order[]
+}
+
+model Address {
+  id             String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String  @db.Uuid
+  city           String  @db.VarChar(100)
+  street         String  @db.VarChar(150)
+  building       String  @db.VarChar(30)
+  apartment      String? @db.VarChar(30)
+  user           User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pickupOrders   Order[] @relation("PickupAddress")
+  deliveryOrders Order[] @relation("DeliveryAddress")
+
+  @@index([userId])
+}
+
+model Courier {
+  id     String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name   String  @db.VarChar(100)
+  phone  String  @unique @db.VarChar(30)
+  orders Order[]
+}
+
+model Order {
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String      @db.Uuid
+  pickupAddressId   String      @db.Uuid
+  deliveryAddressId String      @db.Uuid
+  courierId         String?     @db.Uuid
+  description       String      @db.VarChar(1000)
+  status            OrderStatus @default(NEW)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  user              User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  pickupAddress     Address     @relation("PickupAddress", fields: [pickupAddressId], references: [id], onDelete: Restrict)
+  deliveryAddress   Address     @relation("DeliveryAddress", fields: [deliveryAddressId], references: [id], onDelete: Restrict)
+  courier           Courier?    @relation(fields: [courierId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([pickupAddressId])
+  @@index([deliveryAddressId])
+  @@index([courierId])
+}
